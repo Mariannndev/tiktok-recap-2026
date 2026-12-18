@@ -18,8 +18,8 @@ button{font:inherit;cursor:pointer;color:inherit}
 :focus-visible{outline:3px solid var(--lime);outline-offset:3px}
 
 /* landing */
-.hero{position:relative;min-height:100dvh;padding:clamp(24px,6vw,64px) 20px 48px;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1240px;margin:0 auto;isolation:isolate}
-.shapes{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.hero{position:relative;min-height:100dvh;padding:clamp(24px,6vw,64px) max(20px,calc((100% - 1240px) / 2)) 48px;display:flex;flex-direction:column;justify-content:center;gap:22px;isolation:isolate;overflow:hidden}
+.shapes{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .shapes i{position:absolute;display:block}
 .shapes .a{width:62vmax;height:62vmax;border-radius:50%;background:var(--blue);right:-22vmax;top:-18vmax}
 .shapes .b{width:30vmax;height:30vmax;background:var(--pink);right:6vw;bottom:-12vmax;border-radius:50%;animation:float 9s ease-in-out infinite}
@@ -50,8 +50,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 40px;font-size:14px;opacity
 /* story */
 #story{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000}
 #story[hidden]{display:none}
-.frame{position:relative;width:min(100vw,480px);height:min(100dvh,880px);overflow:hidden;background:var(--sb);color:var(--sf);container-type:size;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-@media(min-width:560px) and (min-height:700px){.frame{border-radius:28px}}
+.frame{position:relative;width:100vw;height:100dvh;overflow:hidden;background:var(--sb);color:var(--sf);container-type:size;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px;z-index:3}
 .bar{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--sf) 28%,transparent);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--sf)}
@@ -61,18 +60,18 @@ footer{max-width:1240px;margin:0 auto;padding:0 20px 40px;font-size:14px;opacity
 .paused .bar.on i{animation-play-state:paused}
 @keyframes fill{to{width:100%}}
 .close{position:absolute;top:24px;right:10px;z-index:4;width:44px;height:44px;border:0;background:transparent;font-size:30px;line-height:1;color:var(--sf)}
-.side{position:absolute;top:50%;translate:0 -50%;width:52px;height:52px;border-radius:50%;border:0;background:#1d1b25;color:#fff;font-size:24px;display:none}
-.side.p{left:max(12px,calc(50% - 320px))}.side.n{right:max(12px,calc(50% - 320px))}
+.side{position:absolute;z-index:5;top:50%;translate:0 -50%;width:52px;height:52px;border-radius:50%;border:0;background:#1d1b25;color:#fff;font-size:24px;display:none}
+.side.p{left:16px}.side.n{right:16px}
 @media(min-width:720px){.side{display:block}}
 .slide{position:absolute;inset:0}
-.in{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:76px 26px 36px;overflow:auto}
+.in{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:76px max(26px,calc((100cqw - 860px) / 2)) 36px;overflow-y:auto;overflow-x:hidden}
 .in>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
 .in>:nth-child(2){animation-delay:.12s}.in>:nth-child(3){animation-delay:.3s}.in>:nth-child(4){animation-delay:.48s}.in>:nth-child(5){animation-delay:.64s}.in>:nth-child(n+6){animation-delay:.8s}
 @keyframes rise{from{opacity:0;translate:0 24px}}
 .in p{margin:0;font-size:17px;max-width:30ch;font-weight:600}
 .in .k{font-weight:800;font-size:15px;opacity:.85}
 .in h2{font-size:clamp(30px,11cqw,52px);font-weight:900}
-.num{display:block;font-size:clamp(56px,21cqw,120px);font-weight:900;letter-spacing:-.03em;line-height:.95}
+.num{display:block;font-size:min(clamp(56px,21cqw,150px),calc((min(100cqw,912px) - 60px) / (var(--l,3) * .82)));white-space:nowrap;font-weight:900;letter-spacing:-.03em;line-height:.95}
 .mid{display:block;font-size:clamp(32px,12cqw,62px);font-weight:900;overflow-wrap:anywhere}
 .in .tiny{font-size:13px;font-weight:600;opacity:.8}
 .hint{opacity:.7}
@@ -101,10 +100,10 @@ ol.top.dense li{font-size:clamp(15px,4.6cqw,19px)}
 .emo ol.top li span{font-size:1.5em;line-height:1}
 .sheet{position:absolute;inset:0;z-index:6;background:var(--sb);color:var(--sf);display:flex;flex-direction:column;user-select:text;-webkit-user-select:text}
 .sheet[hidden]{display:none}
-.sh-head{display:flex;align-items:center;gap:8px;padding:20px 10px 12px 22px;border-bottom:2px solid color-mix(in srgb,var(--sf) 25%,transparent)}
+.sh-head{display:flex;align-items:center;gap:8px;padding:20px max(10px,calc((100cqw - 860px) / 2)) 12px max(22px,calc((100cqw - 860px) / 2));border-bottom:2px solid color-mix(in srgb,var(--sf) 25%,transparent)}
 .sh-head h3{flex:1;margin:0;font:800 clamp(18px,5.5cqw,24px)/1.2 Unbounded,sans-serif;overflow-wrap:anywhere}
 .sh-head button{width:44px;height:44px;border:0;background:transparent;font-size:30px;color:var(--sf)}
-.sh-body{flex:1;overflow:auto;padding:16px 22px 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.sh-body{flex:1;overflow:auto;padding:16px max(22px,calc((100cqw - 860px) / 2)) 28px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .sh-body p{margin:0}
 .msgs{display:flex;flex-direction:column;gap:6px}
 .msg{max-width:84%;align-self:flex-start;padding:8px 12px;border-radius:18px 18px 18px 4px;background:color-mix(in srgb,var(--sf) 14%,transparent);overflow-wrap:anywhere;font-weight:600}
@@ -128,17 +127,17 @@ ol.hist time{font-size:13px;opacity:.65}
 /* decorations */
 .deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .deco i{position:absolute;display:block}
-.d0 i:nth-child(1){width:86cqw;height:86cqw;border-radius:50%;background:var(--sa);right:-42cqw;bottom:-32cqw;animation:float 8s ease-in-out infinite}
-.d0 i:nth-child(2){width:24cqw;height:24cqw;border-radius:50%;border:4cqw solid var(--sa);left:-8cqw;top:12cqh}
-.d0 i:nth-child(3){width:8cqw;height:8cqw;border-radius:50%;background:var(--sf);right:14cqw;top:14cqh;opacity:.6}
-.d1 i:nth-child(1){left:-30%;right:-30%;height:20cqh;bottom:-2cqh;rotate:-12deg;background:repeating-linear-gradient(90deg,var(--sa) 0 7cqw,transparent 7cqw 12cqw)}
-.d1 i:nth-child(2){width:26cqw;height:26cqw;background:var(--sa);right:-6cqw;top:9cqh;border-radius:6cqw;animation:spin 18s linear infinite}
+.d0 i:nth-child(1){width:86cqmin;height:86cqmin;border-radius:50%;background:var(--sa);right:-42cqmin;bottom:-32cqmin;animation:float 8s ease-in-out infinite}
+.d0 i:nth-child(2){width:24cqmin;height:24cqmin;border-radius:50%;border:4cqmin solid var(--sa);left:-8cqmin;top:12cqh}
+.d0 i:nth-child(3){width:8cqmin;height:8cqmin;border-radius:50%;background:var(--sf);right:14cqmin;top:14cqh;opacity:.6}
+.d1 i:nth-child(1){left:-30%;right:-30%;height:20cqh;bottom:-2cqh;rotate:-12deg;background:repeating-linear-gradient(90deg,var(--sa) 0 7cqmin,transparent 7cqmin 12cqmin)}
+.d1 i:nth-child(2){width:26cqmin;height:26cqmin;background:var(--sa);right:-6cqmin;top:9cqh;border-radius:6cqmin;animation:spin 18s linear infinite}
 .d1 i:nth-child(3){display:none}
-.d2 i:nth-child(1){width:70cqw;height:70cqw;right:-26cqw;top:-14cqw;background:var(--sa);clip-path:polygon(50% 0,58% 30%,85% 15%,70% 42%,100% 50%,70% 58%,85% 85%,58% 70%,50% 100%,42% 70%,15% 85%,30% 58%,0 50%,30% 42%,15% 15%,42% 30%);animation:spin 30s linear infinite}
-.d2 i:nth-child(2){width:18cqw;height:18cqw;border-radius:50%;background:var(--sf);left:8cqw;bottom:6cqh;opacity:.25}
+.d2 i:nth-child(1){width:70cqmin;height:70cqmin;right:-26cqmin;top:-14cqmin;background:var(--sa);clip-path:polygon(50% 0,58% 30%,85% 15%,70% 42%,100% 50%,70% 58%,85% 85%,58% 70%,50% 100%,42% 70%,15% 85%,30% 58%,0 50%,30% 42%,15% 15%,42% 30%);animation:spin 30s linear infinite}
+.d2 i:nth-child(2){width:18cqmin;height:18cqmin;border-radius:50%;background:var(--sf);left:8cqmin;bottom:6cqh;opacity:.25}
 .d2 i:nth-child(3){display:none}
-.d3 i{height:5cqh;border-radius:99px;background:var(--sa);left:-10cqw;animation:slide 7s ease-in-out infinite alternate}
-.d3 i:nth-child(1){width:60cqw;bottom:2cqh}.d3 i:nth-child(2){width:44cqw;bottom:8cqh;animation-delay:-2s;opacity:.75}.d3 i:nth-child(3){width:28cqw;bottom:14cqh;animation-delay:-4s;opacity:.5}
+.d3 i{height:5cqh;border-radius:99px;background:var(--sa);left:-10cqmin;animation:slide 7s ease-in-out infinite alternate}
+.d3 i:nth-child(1){width:60cqmin;bottom:2cqh}.d3 i:nth-child(2){width:44cqmin;bottom:8cqh;animation-delay:-2s;opacity:.75}.d3 i:nth-child(3){width:28cqmin;bottom:14cqh;animation-delay:-4s;opacity:.5}
 @keyframes spin{to{rotate:360deg}}
 @keyframes float{50%{translate:0 -3vmin}}
 @keyframes slide{to{translate:14cqw 0}}
@@ -545,7 +544,7 @@ function build(S, meta, demo, ys) {
   MORE = [];
   const out = [], add = (bg, fg, ac, d, h, after) => out.push({bg, fg, ac, d, h, after});
   const all = S.year === 'all', per = all ? 'за весь час' : `за ${S.year}`;
-  const N = n => `<span class="num" data-n="${n}">${fmt(n)}</span>`;
+  const N = n => `<span class="num" data-n="${n}" style="--l:${fmt(n).length}">${fmt(n)}</span>`;
   const unit = n => S.pk === 'watch' ? 'відео' : pl(n, ['лайк', 'лайки', 'лайків']);
   add(C.blue, C.lime, C.pink, 0, `<p class="k">${meta.user ? '@' + esc(meta.user) : 'Привіт!'}${demo ? ' · демо-дані' : ''}</p>
     <h2>Твій ${all ? 'весь час' : S.year}<br>у стрічці</h2><p>Ми розібрали твій архів по хвилинах. Буде чесно.</p><p class="tiny hint">Тапни праворуч — далі, ліворуч — назад, затисни — пауза.</p>`);
@@ -559,7 +558,7 @@ function build(S, meta, demo, ys) {
     add(C.lime, C.blue, C.pink, 2, `<p class="k">Найбільший день скролу</p><span class="mid">${dstr(S.bestDay, all)}</span>
       ${N(S.bestCount)}<p>${unit(S.bestCount)} за один день. Що тоді сталося?</p>`);
     const [pn, pd] = persona(S.peak), hl = Array.from({length: 24}, (_, i) => i % 6 ? '' : String(i));
-    add(C.black, C.white, C.lime, 3, `<p class="k">Твоя година пік</p><span class="num">${String(S.peak).padStart(2, '0')}:00</span>
+    add(C.black, C.white, C.lime, 3, `<p class="k">Твоя година пік</p><span class="num" style="--l:5">${String(S.peak).padStart(2, '0')}:00</span>
       ${bars(S.hours, hl, S.peak)}<span class="pill">${pn}</span><p>${pd}${S.night ? ` ${Math.round(S.night / (S.watch.length || S.like.length) * 100)}% — між північчю і пʼятою ранку.` : ''}</p>`);
     add(C.lilac, C.black, C.blue, 0, `<p class="k">Твій ритм</p><h2>${cap(WD[S.topWd])} — твій день</h2>${bars(S.wds, WS, S.topWd)}
       ${all ? '' : `<p>А найгарячіший місяць — <b>${MN[S.topMon]}</b>.</p>${bars(S.mons, MS, S.topMon)}`}`);
