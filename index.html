@@ -94,6 +94,8 @@ ol.top li small{font-size:14px;opacity:.75}
 .facts{display:grid;gap:12px}
 .facts div{border-top:2px solid color-mix(in srgb,var(--sf) 35%,transparent);padding-top:10px}
 .facts b{display:block;font:900 clamp(26px,9cqw,42px)/1 Unbounded,sans-serif}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px}.duo b{display:block;font:900 clamp(26px,9cqw,44px)/1.05 Unbounded,sans-serif}.duo div{font-weight:700;font-size:15px}
+ol.top.dense li{font-size:clamp(15px,4.6cqw,19px)}
 .quote{font-size:19px;font-weight:700;border-left:4px solid var(--sf);padding-left:12px;overflow-wrap:anywhere;max-width:32ch}
 .sum{display:flex;justify-content:center}
 .sum img{max-height:52cqh;max-width:100%;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45);user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
@@ -169,6 +171,7 @@ const fmt = n => Math.round(n).toLocaleString('uk-UA');
 const pl = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; return f[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b > 1 && b < 5 ? 1 : 2]; };
 const MG = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
 const MN = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const ML = ['січні','лютому','березні','квітні','травні','червні','липні','серпні','вересні','жовтні','листопаді','грудні'];
 const MS = ['с','л','б','к','т','ч','л','с','в','ж','л','г'];
 const WD = ['понеділок','вівторок','середа','четвер','пʼятниця','субота','неділя'];
 const WS = ['пн','вт','ср','чт','пт','сб','нд'];
@@ -177,7 +180,7 @@ const dayNum = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate
 const fromNum = n => { const u = new Date(n * 864e5); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); };
 const dstr = (d, y) => `${d.getDate()} ${MG[d.getMonth()]}${y ? ' ' + d.getFullYear() : ''}`;
 const KINDS = ['watch','like','fav','search','comment','share','dm','following','fans','login','posted'];
-const empty = () => Object.fromEntries(KINDS.map(k => [k, []]));
+const empty = () => ({...Object.fromEntries(KINDS.map(k => [k, []])), sec: new Map()});
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const C = {blue:'#2f3cff',pink:'#ff4fa3',lime:'#d7ff3a',orange:'#ff6a1a',lilac:'#c7a6ff',black:'#0c0b10',white:'#ffffff',mint:'#5ff2c4'};
 
@@ -248,25 +251,58 @@ function pdate(v) {
   if (m) return new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
   const d = new Date(v); return isNaN(d) ? null : d;
 }
-function rec(D, cls, o) {
-  const n = norm(o), t = pdate(n.date ?? n.time ?? n.createtime ?? n.timestamp);
-  if (!t) return;
-  D[cls.k].push({t, term: n.searchterm ?? n.term ?? n.keyword, text: n.comment ?? n.content ?? n.message,
-    method: n.method ?? n.sharemethod, partner: cls.partner || n.partner, device: n.devicemodel ?? n.device ?? n.devicesystem});
+/* every dated list in the archive also becomes a "section" for the catch-all slides */
+const NAMES = [[/browsing|watch history/i, 'Переглянуті відео'], [/watch live/i, 'Переглянуті ефіри'], [/go live|live history/i, 'Твої ефіри'],
+  [/like/i, 'Лайкнуті відео'], [/favorite ?video/i, 'Обрані відео'], [/favorite ?sound/i, 'Обрані звуки'], [/favorite ?hashtag/i, 'Обрані хештеги'],
+  [/favorite ?effect/i, 'Обрані ефекти'], [/collection/i, 'Колекції'], [/search/i, 'Пошуки'], [/share/i, 'Поширення'],
+  [/follower|fans/i, 'Нові підписники'], [/following|follow/i, 'Нові підписки'], [/login/i, 'Входи в акаунт'], [/comment/i, 'Коментарі'],
+  [/chat|direct ?message/i, 'Повідомлення в директі'], [/deleted/i, 'Видалені дописи'], [/^videos?$|^posts?$/i, 'Твої відео'],
+  [/block/i, 'Заблоковані акаунти'], [/gift/i, 'Надіслані подарунки'], [/purchase|coin|order/i, 'Покупки'], [/off ?tiktok/i, 'Активність поза TikTok'],
+  [/location/i, 'Геолокації'], [/status/i, 'Статуси'], [/hashtag/i, 'Хештеги'], [/repost/i, 'Репости'], [/stor(y|ies)/i, 'Сторіс'], [/autofill/i, 'Автозаповнення']];
+function secName(path) {
+  for (let i = path.length - 1; i >= 0; i--) {
+    const k = String(path[i]).trim();
+    if (/^chat ?history with/i.test(k) || /^chathistory$/i.test(k) || (!/\s/.test(k) && /(List|Map)$/.test(k)) || /^[\d_-]{4,}$/.test(k)) continue;
+    for (const [re, n] of NAMES) if (re.test(k)) return n;
+    return k.replace(/([a-z])([A-Z])/g, '$1 $2');
+  }
+  return 'Інше';
+}
+const dateOf = n => {
+  for (const k of ['date', 'time', 'watchtime', 'createtime', 'timestamp', 'starttime']) if (n[k] != null) { const t = pdate(n[k]); if (t) return t; }
+  for (const k in n) if (/date|time/.test(k)) { const t = pdate(n[k]); if (t) return t; }
+  return null;
+};
+const dated = o => o && typeof o === 'object' && !Array.isArray(o) && Object.entries(o).some(([k, v]) => /date|time/i.test(k) && (typeof v === 'string' || typeof v === 'number'));
+function list(D, path, items) {
+  const c = classify(path), name = secName(path), s = D.sec.get(name) || [];
+  for (const o of items) {
+    if (!o || typeof o !== 'object') continue;
+    const n = norm(o), t = dateOf(n);
+    if (!t) continue;
+    s.push(t);
+    if (c && c.k !== 'skip') D[c.k].push({t, term: n.searchterm ?? n.term ?? n.keyword, text: n.comment ?? n.content ?? n.message,
+      method: n.method ?? n.sharemethod, content: n.sharedcontent, link: n.link ?? n.url, from: n.from, partner: c.partner || n.partner,
+      device: n.devicemodel ?? n.device, sys: n.devicesystem, net: n.networktype, carrier: n.carrier, ip: n.ip,
+      user: n.username ?? n.user ?? n.uniqueid, likes: parseInt(n.likes) || 0});
+  }
+  if (s.length) D.sec.set(name, s);
 }
 function walk(D, node, path, meta) {
   if (Array.isArray(node)) {
-    const f = node.find(x => x && typeof x === 'object' && !Array.isArray(x));
-    if (f && Object.keys(f).some(k => /date|time/i.test(k))) {
-      const c = classify(path);
-      if (c && c.k !== 'skip') for (const o of node) if (o && typeof o === 'object') rec(D, c, o);
-      return;
-    }
+    if (node.some(dated)) return list(D, path, node);
     for (const x of node) if (x && typeof x === 'object') walk(D, x, path, meta);
     return;
   }
   if (node && typeof node === 'object') {
-    if (!meta.user && path.some(p => /profile/i.test(p))) { const n = norm(node); if (typeof n.username === 'string' && n.username) meta.user = n.username; }
+    const prof = path.some(p => /profile/i.test(p));
+    if (prof) {
+      const n = norm(node);
+      if (!meta.user && typeof n.username === 'string' && n.username) meta.user = n.username;
+      for (const k of ['likesreceived', 'followercount', 'followingcount']) if (n[k] != null && typeof n[k] !== 'object' && meta.prof[k] == null) meta.prof[k] = n[k];
+    }
+    const vals = Object.values(node);
+    if (!prof && vals.length > 1 && vals.every(dated)) return list(D, path, vals);
     for (const k in node) walk(D, node[k], [...path, k], meta);
   }
 }
@@ -288,7 +324,7 @@ function parseTxt(text) {
   push(); return out;
 }
 async function ingest(file, say) {
-  const D = empty(), meta = {user: null};
+  const D = empty(), meta = {user: null, prof: {}};
   const handle = async (name, bytes) => {
     const low = name.toLowerCase();
     if (low.endsWith('.zip')) return fromZip(bytes.slice().buffer);
@@ -298,8 +334,8 @@ async function ingest(file, say) {
     else {
       const seg = name.replace(/\.txt$/i, '').split(/[\\/]/).filter(Boolean);
       if (!meta.user && /profile/i.test(name)) { const m = text.match(/^user ?name:\s*(.+)$/im); if (m) meta.user = m[1].trim(); }
-      const c = classify(seg);
-      if (c && c.k !== 'skip') for (const o of parseTxt(text)) rec(D, c, o);
+      const recs = parseTxt(text);
+      if (recs.length) list(D, seg, recs);
     }
   };
   const fromZip = async buf => {
@@ -316,7 +352,7 @@ async function ingest(file, say) {
 
 /* ---------- stats ---------- */
 const top = a => { const m = new Map(); for (const x of a) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1])[0]; };
-function compute(D, year) {
+function compute(D, year, meta) {
   const inY = r => year === 'all' || r.t.getFullYear() === year;
   const S = {year};
   for (const k of KINDS) S[k] = D[k].filter(inY);
@@ -334,28 +370,92 @@ function compute(D, year) {
     const ks = [...days.keys()].sort((a, b) => a - b);
     let best = 1, bs = ks[0], run = 1, rs = ks[0];
     for (let i = 1; i < ks.length; i++) { if (ks[i] === ks[i - 1] + 1) run++; else { run = 1; rs = ks[i]; } if (run > best) { best = run; bs = rs; } }
-    const mx = a => a.indexOf(Math.max(...a));
+    const mx = a => a.indexOf(Math.max(...a)); // local
     Object.assign(S, {days, hours, wds, mons, night, min, max, bestDay: fromNum(bd), bestCount: bc, streak: best,
       streakStart: fromNum(bs), streakEnd: fromNum(bs + best - 1), active: days.size, peak: mx(hours), topWd: mx(wds), topMon: mx(mons)});
   }
-  const tc = new Map();
-  for (const r of S.search) { const k = String(r.term || '').trim().toLowerCase().replace(/\s+/g, ' '); if (k) tc.set(k, (tc.get(k) || 0) + 1); }
-  S.topSearch = [...tc].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const mx = a => a.indexOf(Math.max(...a)), byT = a => [...a].sort((x, y) => x.t - y.t);
+  // searches
+  const tc = new Map(), sm = Array(12).fill(0);
+  for (const r of S.search) { const k = String(r.term || '').trim().toLowerCase().replace(/\s+/g, ' '); if (k) tc.set(k, (tc.get(k) || 0) + 1); sm[r.t.getMonth()]++; }
+  S.topSearch = topN(tc, 10);
   S.uniqSearch = tc.size;
+  S.searchMons = sm; S.searchTopMon = mx(sm);
+  S.searchOnce = [...tc.values()].filter(v => v === 1).length;
+  const st = byT(S.search.filter(r => r.term));
+  S.searchFirst = st[0]; S.searchLast = st[st.length - 1];
+  S.searchDay = maxDay(S.search);
+  // comments
   const em = new Map(); let longest = '';
   for (const r of S.comment) {
     const t = String(r.text || '');
-    for (const x of t.match(/\p{Extended_Pictographic}/gu) || []) em.set(x, (em.get(x) || 0) + 1);
+    for (const x of emo(t)) em.set(x, (em.get(x) || 0) + 1);
     if (t.length > longest.length) longest = t;
   }
-  S.topEmoji = [...em].sort((a, b) => b[1] - a[1])[0];
-  S.longest = longest.length > 160 ? longest.slice(0, 157) + '…' : longest;
-  S.topMethod = top(S.share.map(r => r.method));
-  const pc = new Map(); for (const r of S.dm) { const p = r.partner || ''; pc.set(p, (pc.get(p) || 0) + 1); }
-  S.chats = pc.size;
-  S.topChat = [...pc].filter(x => x[0]).sort((a, b) => b[1] - a[1])[0];
-  S.topDevice = top(S.login.map(r => r.device));
+  S.comEmoji = topN(em, 3);
+  S.topEmoji = S.comEmoji[0];
+  S.longest = cut(longest, 160);
+  S.comDay = maxDay(S.comment);
+  // shares
+  S.shareMethods = topN(countBy(S.share.map(r => r.method)), 5);
+  S.shareTypes = topN(countBy(S.share.map(r => r.content)), 4);
+  S.topMethod = S.shareMethods[0];
+  S.shareDay = maxDay(S.share);
+  // direct messages: who you write to, who writes to you, who gets your videos
+  const me = lc(whoAmI(D.dm, meta)), hasFrom = D.dm.some(r => r.from);
+  const mine = r => me ? lc(r.from) === me : !!r.from && lc(r.from) !== lc(r.partner);
+  const chats = new Map(), dmh = Array(24).fill(0), dmEm = new Map();
+  for (const r of S.dm) {
+    const p = r.partner || '', c = chats.get(p) || {p, sent: 0, recv: 0, vs: 0, vr: 0, list: []}; chats.set(p, c);
+    const m = mine(r); m ? c.sent++ : c.recv++;
+    if (VID.test(String(r.text || ''))) m ? c.vs++ : c.vr++;
+    c.list.push([+r.t, m]); dmh[r.t.getHours()]++;
+    if (m) for (const x of emo(String(r.text || ''))) dmEm.set(x, (dmEm.get(x) || 0) + 1);
+  }
+  let starts = 0, startsMine = 0, longestGap = null;
+  for (const c of chats.values()) {
+    c.list.sort((a, b) => a[0] - b[0]);
+    c.list.forEach(([t, m], i) => { if (!i || t - c.list[i - 1][0] > 6 * 36e5) { starts++; if (m) startsMine++; } });
+    c.days = new Set(c.list.map(([t]) => dayNum(new Date(t)))).size;
+  }
+  const CH = [...chats.values()].filter(c => c.p), tot = k => [...chats.values()].reduce((a, c) => a + c[k], 0), by = k => [...CH].filter(c => c[k]).sort((a, b) => b[k] - a[k]);
+  const best = [...CH].sort((a, b) => b.sent + b.recv - a.sent - a.recv)[0];
+  Object.assign(S, {split: hasFrom, chats: chats.size, chatList: CH, sent: tot('sent'), recv: tot('recv'), vidSent: tot('vs'), vidRecv: tot('vr'),
+    topSent: by('sent').slice(0, 5), topRecv: by('recv').slice(0, 5), topVS: by('vs').slice(0, 5), topVR: by('vr').slice(0, 5),
+    topDays: by('days').slice(0, 3), people: CH.filter(c => c.sent).length, starts, startsMine,
+    dmHours: dmh, dmPeak: mx(dmh), dmDay: maxDay(S.dm), dmEmoji: topN(dmEm, 3),
+    topChat: best ? [best.p, best.sent + best.recv, best] : undefined});
+  // follows
+  const fo = byT(S.following), fa = byT(S.fans);
+  Object.assign(S, {folFirst: fo[0], folLast: fo[fo.length - 1], folRecent: fo.slice(-5).reverse().filter(r => r.user),
+    folAll: D.following.length, fansAll: D.fans.length, fanLast: fa[fa.length - 1], folMons: monthsOf(S.following), folDay: maxDay(S.following)});
+  // logins
+  Object.assign(S, {devices: topN(countBy(S.login.map(r => r.device)), 3), systems: topN(countBy(S.login.map(r => r.sys)), 2),
+    nets: topN(countBy(S.login.map(r => r.net)), 3), carriers: topN(countBy(S.login.map(r => r.carrier)), 2),
+    ips: new Set(S.login.map(r => r.ip).filter(Boolean)).size, loginPeak: mx(hoursOf(S.login))});
+  S.topDevice = S.devices[0];
+  // your own videos
+  S.postLikes = S.posted.reduce((a, r) => a + r.likes, 0);
+  S.postBest = [...S.posted].sort((a, b) => b.likes - a.likes)[0];
+  // every section of the archive
+  S.secs = [...D.sec].map(([n, ts]) => [n, year === 'all' ? ts.length : ts.filter(t => t.getFullYear() === year).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   return S;
+}
+const lc = s => String(s || '').trim().toLowerCase();
+const VID = /tiktokv?\.com\/(?:share\/video|@[^\/\s]+\/video|t\/)|v[mt]\.tiktok\.com/i;
+const emo = t => t.match(/\p{Extended_Pictographic}/gu) || [];
+const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+const countBy = a => { const m = new Map(); for (const x of a) if (x) m.set(x, (m.get(x) || 0) + 1); return m; };
+const topN = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);
+const maxDay = recs => { const m = countBy(recs.map(r => dayNum(r.t))); const b = topN(m, 1)[0]; return b ? [fromNum(b[0]), b[1]] : null; };
+const monthsOf = recs => { const a = Array(12).fill(0); for (const r of recs) a[r.t.getMonth()]++; return a; };
+const hoursOf = recs => { const a = Array(24).fill(0); for (const r of recs) a[r.t.getHours()]++; return a; };
+function whoAmI(dm, meta) {
+  if (meta.user && dm.some(r => lc(r.from) === lc(meta.user))) return meta.user;
+  const per = new Map();
+  for (const r of dm) if (r.from && lc(r.from) !== lc(r.partner)) { const s = per.get(r.from) || new Set(); s.add(lc(r.partner)); per.set(r.from, s); }
+  let best = null; for (const [k, s] of per) if (!best || s.size > best[1]) best = [k, s.size];
+  return best && best[1] > 1 ? best[0] : '';
 }
 function persona(h) {
   if (h < 5) return ['Нічна сова', 'Найактивніше — тоді, коли всі вже сплять.'];
@@ -364,6 +464,7 @@ function persona(h) {
   if (h < 21) return ['Вечірній марафонець', 'Справи зроблено — час заслуженого скролу.'];
   return ['«Ще одне — і спати»', 'Класика жанру: останнє відео перед сном. І ще одне.'];
 }
+const TYPES = {video: 'відео', user: 'профілі', live: 'ефіри', sound: 'звуки', music: 'звуки', hashtag: 'хештеги', effect: 'ефекти', comment: 'коментарі'};
 const METHODS = {chat_merge: 'чати TikTok', chat: 'чати TikTok', copy: 'копіювання посилання', copylink: 'копіювання посилання', instagram: 'Instagram', telegram: 'Telegram', whatsapp: 'WhatsApp', facebook: 'Facebook', sms: 'SMS', more: 'меню «Більше»', download: 'завантаження'};
 
 /* ---------- slides ---------- */
@@ -400,33 +501,89 @@ function build(S, meta, demo, ys) {
   } else if (S.fav.length) {
     add(C.mint, C.black, C.pink, 2, `<p class="k">В обраному ${per}</p>${N(S.fav.length)}<p>відео збережено «на потім».</p>`);
   }
+  const M = n => pl(n, ['повідомлення', 'повідомлення', 'повідомлень']);
+  const ol = (rs, dense) => `<ol class="top${dense ? ' dense' : ''}">${rs.map(([n, c], i) => `<li><em>${i + 1}</em><span>${esc(n)}</span><small>${esc(c)}</small></li>`).join('')}</ol>`;
+  const duo = a => `<div class="duo">${a.map(([n, l]) => `<div><b data-n="${n}">${fmt(n)}</b>${l}</div>`).join('')}</div>`;
+  const at = (u) => '@' + esc(u);
+  const q = r => `«${esc(cut(String(r.term), 40))}» (${dstr(r.t, all)})`;
   if (S.search.length) {
-    add(C.blue, C.white, C.lime, 3, `<p class="k">Твої пошуки</p>${N(S.search.length)}<p>${pl(S.search.length, ['запит', 'запити', 'запитів'])}, з них унікальних — ${fmt(S.uniqSearch)}. Ось що цікавило найбільше:</p>
-      <ol class="top">${S.topSearch.map(([t, c], i) => `<li><em>${i + 1}</em><span>${esc(t)}</span><small>×${c}</small></li>`).join('')}</ol>`);
+    add(C.blue, C.white, C.lime, 3, `<p class="k">Твої пошуки ${per}</p>${N(S.search.length)}
+      <p>${pl(S.search.length, ['запит', 'запити', 'запитів'])}: унікальних — ${fmt(S.uniqSearch)}${S.searchOnce ? `, з них ${fmt(S.searchOnce)} — лише один раз` : ''}.</p>
+      ${all ? '' : `<p>Найбільше пошуків — у <b>${ML[S.searchTopMon]}</b>.</p>${bars(S.searchMons, MS, S.searchTopMon)}`}
+      ${S.searchFirst ? `<p class="tiny">Перший пошук: ${q(S.searchFirst)}. Останній: ${q(S.searchLast)}.${S.searchDay && S.searchDay[1] > 1 ? ` Рекорд: ${S.searchDay[1]} ${pl(S.searchDay[1], ['запит', 'запити', 'запитів'])} за день, ${dstr(S.searchDay[0], all)}.` : ''}</p>` : ''}`);
+    if (S.topSearch.length) add(C.black, C.lime, C.blue, 1, `<p class="k">Найпопулярніші запити ${per}</p><h2>Що ти шукаєш</h2>${ol(S.topSearch.map(([t, c]) => [t, '×' + c]), 1)}`);
   }
   if (S.comment.length) {
     add(C.lime, C.black, C.pink, 0, `<p class="k">Коментарі ${per}</p>${N(S.comment.length)}
-      ${S.topEmoji ? `<p>Улюблений емодзі: <span style="font-size:1.8em;vertical-align:middle">${esc(S.topEmoji[0])}</span> — ${fmt(S.topEmoji[1])} ${pl(S.topEmoji[1], ['раз', 'рази', 'разів'])}.</p>` : ''}
+      ${S.comEmoji.length ? `<p>Улюблені емодзі: ${S.comEmoji.map(([e, c]) => `<span style="font-size:1.6em;vertical-align:middle">${esc(e)}</span> ×${c}`).join(' &nbsp; ')}</p>` : ''}
+      ${S.comDay && S.comDay[1] > 1 ? `<p class="tiny">Рекорд: ${S.comDay[1]} ${pl(S.comDay[1], ['коментар', 'коментарі', 'коментарів'])} за день, ${dstr(S.comDay[0], all)}.</p>` : ''}
       ${S.longest ? `<p class="tiny">Найдовший коментар:</p><p class="quote">${esc(S.longest)}</p>` : ''}`);
   }
   if (S.share.length) {
-    const m = S.topMethod && (METHODS[String(S.topMethod[0]).toLowerCase()] || S.topMethod[0]);
-    add(C.orange, C.black, C.blue, 2, `<p class="k">Поширено відео</p>${N(S.share.length)}<p>${m ? `Найчастіше — через <b>${esc(m)}</b>.` : ''} Ти — той друг, який завжди кидає щось смішне.</p>`);
+    const mn = m => METHODS[lc(m)] || m;
+    add(C.orange, C.black, C.blue, 2, `<p class="k">Поширення ${per}</p>${N(S.share.length)}<p>${pl(S.share.length, ['поширення', 'поширення', 'поширень'])} з TikTok. Куди найчастіше:</p>
+      ${S.shareMethods.length ? ol(S.shareMethods.map(([m, c]) => [mn(m), '×' + c])) : ''}
+      ${S.shareTypes.length > 1 ? `<p class="tiny">Що саме: ${S.shareTypes.map(([t, c]) => `${esc(TYPES[lc(t)] || t)} — ${c}`).join(', ')}.</p>` : ''}
+      ${S.shareDay && S.shareDay[1] > 1 ? `<p class="tiny">Рекорд: ${S.shareDay[1]} за день, ${dstr(S.shareDay[0], all)}.</p>` : ''}`);
   }
   if (S.dm.length) {
-    add(C.pink, C.black, C.lime, 1, `<p class="k">${S.topChat ? 'Твоя головна людина в директі' : 'Повідомлення в директі'}</p>
-      ${S.topChat ? `<span class="mid">@${esc(S.topChat[0])}</span><p><b>${fmt(S.topChat[1])}</b> ${pl(S.topChat[1], ['повідомлення', 'повідомлення', 'повідомлень'])} у вашому чаті.</p>` : N(S.dm.length)}
-      <p>Усього ${fmt(S.dm.length)} ${pl(S.dm.length, ['повідомлення', 'повідомлення', 'повідомлень'])}${S.chats > 1 ? ` у ${fmt(S.chats)} ${pl(S.chats, ['чаті', 'чатах', 'чатах'])}` : ''}.</p>`);
+    const b = S.topChat && S.topChat[2];
+    add(C.pink, C.black, C.lime, 1, `<p class="k">${b ? 'Твоя головна людина в директі' : 'Повідомлення в директі'} ${per}</p>
+      ${b ? `<span class="mid">${at(b.p)}</span><p><b>${fmt(S.topChat[1])}</b> ${M(S.topChat[1])} у вашому чаті, переписувались ${fmt(b.days)} ${pl(b.days, ['день', 'дні', 'днів'])}.</p>
+      ${S.split ? duo([[b.sent, 'від тебе'], [b.recv, 'від ' + at(b.p)]]) : ''}` : N(S.dm.length)}
+      <p class="tiny">Усього ${fmt(S.dm.length)} ${M(S.dm.length)}${S.chats > 1 ? ` у ${fmt(S.chats)} ${pl(S.chats, ['чаті', 'чатах', 'чатах'])}` : ''}.</p>`);
+    if (S.split && S.topSent.length) {
+      add(C.blue, C.white, C.pink, 3, `<p class="k">Кому ти пишеш найбільше</p>${duo([[S.sent, 'надіслано'], [S.recv, 'отримано']])}
+        ${ol(S.topSent.map(c => ['@' + c.p, fmt(c.sent)]))}<p class="tiny">Повідомлення від тебе отримали ${fmt(S.people)} ${pl(S.people, ['людина', 'людини', 'людей'])}.</p>`);
+    }
+    if (S.split && S.topRecv.length) {
+      const pct = S.starts ? Math.round(S.startsMine / S.starts * 100) : 0;
+      add(C.orange, C.black, C.white, 0, `<p class="k">Хто пише тобі найбільше</p><span class="mid">${at(S.topRecv[0].p)}</span>
+        ${ol(S.topRecv.map(c => ['@' + c.p, fmt(c.recv)]))}
+        ${S.starts ? `<p>Першим розмову починаєш ти у <b>${pct}%</b> випадків. ${pct >= 60 ? 'Ініціатива — твоє друге імʼя.' : pct <= 40 ? 'Тобі пишуть частіше, ніж ти.' : 'Чесний баланс.'}</p>` : ''}`);
+    }
+    if (S.vidSent + S.vidRecv) {
+      const sent = S.split && S.vidSent;
+      add(C.lime, C.black, C.pink, 2, sent ? `<p class="k">Кому ти кидаєш відео</p>${N(S.vidSent)}<p>відео з TikTok полетіло від тебе в директ. Головні отримувачі:</p>
+        ${ol(S.topVS.map(c => ['@' + c.p, fmt(c.vs)]))}
+        ${S.topVR.length ? `<p class="tiny">А тобі найбільше відео кидає ${at(S.topVR[0].p)} — ${fmt(S.topVR[0].vr)}. Усього отримано: ${fmt(S.vidRecv)}.</p>` : ''}`
+        : `<p class="k">Відео в переписках</p>${N(S.vidSent + S.vidRecv)}<p>посилань на відео в директі. Найбільше в чатах:</p>${ol([...S.chatList].map(c => [c.p, c.vs + c.vr]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([p, n]) => ['@' + p, fmt(n)]))}`);
+    }
+    const hl = Array.from({length: 24}, (_, i) => i % 6 ? '' : String(i));
+    add(C.black, C.white, C.pink, 3, `<p class="k">Ритм переписок</p><h2>Директ оживає о ${String(S.dmPeak).padStart(2, '0')}:00</h2>${bars(S.dmHours, hl, S.dmPeak)}
+      ${S.dmDay ? `<p>Найбалакучіший день — <b>${dstr(S.dmDay[0], all)}</b>: ${fmt(S.dmDay[1])} ${M(S.dmDay[1])}.</p>` : ''}
+      ${S.topDays.length ? `<p class="tiny">Найсталіші чати: ${S.topDays.map(c => `${at(c.p)} — ${c.days} ${pl(c.days, ['день', 'дні', 'днів'])}`).join(', ')}.</p>` : ''}
+      ${S.dmEmoji.length ? `<p class="tiny">Твої емодзі в директі: ${S.dmEmoji.map(([e, c]) => `${esc(e)} ×${c}`).join('  ')}</p>` : ''}`);
   }
-  const facts = [
-    [S.following.length, pl(S.following.length, ['нова підписка', 'нові підписки', 'нових підписок'])],
-    [S.fans.length, pl(S.fans.length, ['новий підписник', 'нові підписники', 'нових підписників'])],
-    [S.posted.length, pl(S.posted.length, ['власне відео опубліковано', 'власні відео опубліковано', 'власних відео опубліковано'])],
-    [S.login.length, pl(S.login.length, ['вхід в акаунт', 'входи в акаунт', 'входів в акаунт'])],
-  ].filter(f => f[0]);
-  if (facts.length) {
-    add(C.lilac, C.black, C.orange, 3, `<p class="k">А ще ${per}</p><div class="facts">${facts.map(([n, l]) => `<div><b data-n="${n}">${fmt(n)}</b>${l}</div>`).join('')}</div>
-      ${S.topDevice ? `<p class="tiny">Найчастіший пристрій: ${esc(S.topDevice[0])}</p>` : ''}`);
+  if (S.following.length || S.folAll) {
+    const pf = meta.prof.followingcount;
+    add(C.mint, C.black, C.blue, 1, `<p class="k">Підписки</p>${N(S.following.length)}<p>${pl(S.following.length, ['нова підписка', 'нові підписки', 'нових підписок'])} ${per}.</p>
+      ${duo([[S.folAll, 'усього підписок в архіві'], ...(pf != null && !isNaN(+pf) ? [[+pf, 'у профілі зараз']] : [])])}
+      ${S.folRecent.length ? `<p class="tiny">Останні підписки:</p>${ol(S.folRecent.map(r => ['@' + r.user, dstr(r.t, all)]), 1)}` : ''}
+      ${S.folFirst && S.folFirst.user ? `<p class="tiny">Перша підписка ${all ? 'в архіві' : 'року'}: ${at(S.folFirst.user)}, ${dstr(S.folFirst.t, all)}.</p>` : ''}`);
+  }
+  if (S.fans.length || S.fansAll || meta.prof.followercount != null) {
+    const pf = meta.prof.followercount;
+    add(C.pink, C.black, C.white, 2, `<p class="k">Підписники</p>${N(S.fans.length)}<p>${pl(S.fans.length, ['людина підписалася', 'людини підписалися', 'людей підписалися'])} на тебе ${per}.</p>
+      ${duo([[S.fansAll, 'усього підписників в архіві'], ...(pf != null && !isNaN(+pf) ? [[+pf, 'у профілі зараз']] : [])])}
+      ${S.fanLast && S.fanLast.user ? `<p class="tiny">Найсвіжіший підписник: ${at(S.fanLast.user)}, ${dstr(S.fanLast.t, all)}.</p>` : ''}`);
+  }
+  if (S.posted.length || meta.prof.likesreceived != null) {
+    const lr = +meta.prof.likesreceived;
+    add(C.orange, C.black, C.lime, 0, `<p class="k">Твої відео ${per}</p>${N(S.posted.length)}<p>${pl(S.posted.length, ['відео опубліковано', 'відео опубліковано', 'відео опубліковано'])}.</p>
+      ${S.postLikes ? `<p>Вони зібрали <b>${fmt(S.postLikes)}</b> ${pl(S.postLikes, ['лайк', 'лайки', 'лайків'])}.${S.postBest && S.postBest.likes ? ` Найкраще — ${fmt(S.postBest.likes)}, ${dstr(S.postBest.t, all)}.` : ''}</p>` : ''}
+      ${lr ? `<p class="tiny">Лайків у профілі за весь час: ${fmt(lr)}.</p>` : ''}`);
+  }
+  if (S.login.length) {
+    const nt = S.nets[0];
+    add(C.lilac, C.black, C.orange, 3, `<p class="k">Входи в акаунт ${per}</p>${N(S.login.length)}<p>${pl(S.login.length, ['вхід', 'входи', 'входів'])}${S.ips ? ` з ${fmt(S.ips)} ${pl(S.ips, ['IP-адреси', 'різних IP-адрес', 'різних IP-адрес'])}` : ''}.</p>
+      ${S.devices.length ? `<p class="tiny">Пристрої:</p>${ol(S.devices.map(([d, c]) => [d, '×' + c]), 1)}` : ''}
+      <p class="tiny">${[S.systems[0] && 'Система: ' + esc(S.systems[0][0]), nt && `Мережа: ${esc(nt[0])} (${Math.round(nt[1] / S.login.length * 100)}%)`, S.carriers[0] && 'Оператор: ' + esc(S.carriers[0][0]), `Найчастіше заходиш о ${String(S.loginPeak).padStart(2, '0')}:00`].filter(Boolean).join(' · ')}</p>`);
+  }
+  for (let i = 0, pages = Math.ceil(S.secs.length / 8); i < pages; i++) {
+    add(i % 2 ? C.blue : C.white, i % 2 ? C.white : C.black, C.lime, i % 4, `<p class="k">Усе з твого архіву ${per}${pages > 1 ? ` · ${i + 1}/${pages}` : ''}</p>
+      <h2>Кожен розділ</h2>${ol(S.secs.slice(i * 8, i * 8 + 8).map(([n, c]) => [n, fmt(c)]), 1)}
+      <p class="tiny">Усі розділи архіву, де є дати. Числа — кількість записів ${per}.</p>`);
   }
   const yc = ys.length > 1 ? `<div class="ych"><span style="align-self:center">Інший період:</span>${ys.map(([y]) => `<button class="btn" type="button" data-year="${y}"${y === S.year ? ' aria-current="true"' : ''}>${y}</button>`).join('')}<button class="btn" type="button" data-year="all"${all ? ' aria-current="true"' : ''}>весь час</button></div>` : '';
   add(C.black, C.white, C.lime, 2, `<p class="k">Твій ${all ? 'весь час' : S.year} одним кадром</p><div class="sum"><img id="card" alt="Картка-підсумок року"></div>
@@ -454,9 +611,11 @@ function rows(S) {
   if (S.has) r.push(['Година пік', `${String(S.peak).padStart(2, '0')}:00 · ${persona(S.peak)[0]}`], ['Найдовша серія', `${S.streak} ${pl(S.streak, ['день', 'дні', 'днів'])} поспіль`]);
   if (S.like.length) r.push(['Лайків', fmt(S.like.length)]);
   if (S.topSearch[0]) r.push(['Топ пошук', S.topSearch[0][0]]);
-  if (S.topChat) r.push(['Головна людина в директі', '@' + S.topChat[0]]);
+  if (S.topSent && S.topSent[0]) r.push(['Найбільше пишеш', '@' + S.topSent[0].p]);
+  else if (S.topChat) r.push(['Головна людина в директі', '@' + S.topChat[0]]);
+  if (S.vidSent && S.topVS[0]) r.push(['Найбільше відео кидаєш', '@' + S.topVS[0].p]);
   if (S.comment.length) r.push(['Коментарів', fmt(S.comment.length)]);
-  return r.slice(0, 5);
+  return r.slice(0, 6);
 }
 async function card(S, meta) {
   try { await Promise.all([document.fonts.load('900 90px Unbounded'), document.fonts.load('700 40px Manrope')]); } catch {}
@@ -472,12 +631,12 @@ async function card(S, meta) {
   g.fillText(S.year === 'all' ? 'ВСЕ' : '’' + String(S.year).slice(2), 60, 600);
   g.font = '700 38px Manrope, sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)';
   if (meta.user) g.fillText('@' + meta.user, 80, 680);
-  let y = 820;
+  let y = 790;
   for (const [l, v] of rows(S)) {
     g.font = '700 38px Manrope, sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(l, 80, y);
     let fs = 86; g.font = `900 ${fs}px Unbounded, sans-serif`;
     while (g.measureText(v).width > 920 && fs > 34) { fs -= 4; g.font = `900 ${fs}px Unbounded, sans-serif`; }
-    g.fillStyle = C.white; g.fillText(v, 80, y + 100); y += 196;
+    g.fillStyle = C.white; g.fillText(v, 80, y + 96); y += 172;
   }
   return c.toDataURL('image/png');
 }
@@ -494,24 +653,31 @@ function demoData() {
   const hour = () => { let x = r() * tot; for (let i = 0; i < 24; i++) { x -= HW[i]; if (x <= 0) return i; } return 23; };
   const terms = ['рецепт сирників', 'рецепт сирників', 'рецепт сирників', 'котики', 'котики', 'англійська за 5 хвилин', 'лайфхаки для кухні', 'кава у львові', 'біг для початківців', 'мемні звуки', 'як зібрати шафу', 'котики', 'осінній образ'];
   const com = ['😂😂😂', 'це геніально 🔥', 'хочу так само', '😭😭', 'ахаха 😂', 'рецепт, будь ласка 🙏', 'топ 🔥🔥', 'я дивлюсь це вже вдесяте і досі сміюсь, як вперше 😂 збережу собі назавжди'];
-  const ppl = ['best.friend', 'sister_ua', 'gym.buddy', 'oleh_k'];
+  const ppl = ['best.friend', 'sister_ua', 'gym.buddy', 'oleh_k', 'nastia.art'];
+  const msgs = ['ахах 😂', 'ти це бачив?', '😭😭😭', 'йдемо на каву?', 'скинь ще', '🔥', 'ок', 'дивись яке', 'я плачу 😂', 'завтра о 7'];
+  const creators = ['kyiv.eats', 'cat_daily', 'run.with.me', 'memes.ua', 'lviv.coffee', 'dance.lab', 'english.fast', 'home.hacks'];
   const dev = ['iPhone15,2', 'iPhone15,2', 'iPhone15,2', 'iPad13,4'], meth = ['chat_merge', 'chat_merge', 'instagram', 'telegram', 'copy'];
   for (const d = new Date(2026, 0, 1); d <= new Date(2026, 11, 17); d.setDate(d.getDate() + 1)) {
     if (r() < .06 && !(d.getMonth() === 9)) continue;
     const at = h => { const t = new Date(d); t.setHours(h, Math.floor(r() * 60), Math.floor(r() * 60)); return t; };
     const we = d.getDay() % 6 === 0, n = Math.round((we ? 68 : 40) * (.3 + r() * 1.5) * (d.getMonth() === 2 ? 1.3 : 1));
-    for (let i = 0; i < n; i++) { const t = at(hour()); D.watch.push({t}); if (r() < .11) D.like.push({t}); if (r() < .012) D.fav.push({t}); if (r() < .01) D.share.push({t, method: pick(meth)}); }
+    for (let i = 0; i < n; i++) { const t = at(hour()); D.watch.push({t}); if (r() < .11) D.like.push({t}); if (r() < .012) D.fav.push({t}); if (r() < .01) D.share.push({t, method: pick(meth), content: pick(['video', 'video', 'video', 'user', 'live'])}); }
     if (r() < .55) D.search.push({t: at(hour()), term: pick(terms)});
     if (r() < .18) D.comment.push({t: at(hour()), text: pick(com)});
     const m = Math.floor(r() * r() * 30), p = r() < .55 ? ppl[0] : pick(ppl);
-    for (let i = 0; i < m; i++) D.dm.push({t: at(hour()), partner: p});
-    if (r() < .08) D.following.push({t: at(12)});
-    if (r() < .05) D.fans.push({t: at(12)});
-    if (r() < .3) D.login.push({t: at(hour()), device: pick(dev)});
-    if (r() < .012) D.posted.push({t: at(19)});
+    for (let i = 0; i < m; i++) { const mine = r() < (p === 'sister_ua' ? .3 : .55); D.dm.push({t: at(hour()), partner: p, from: mine ? 'demo_user' : p, text: r() < (p === 'best.friend' ? .3 : .12) ? 'https://www.tiktokv.com/share/video/7' + Math.floor(r() * 1e9) + '/' : pick(msgs)}); }
+    if (r() < .08) D.following.push({t: at(12), user: pick(creators)});
+    if (r() < .05) D.fans.push({t: at(12), user: 'fan_' + Math.floor(r() * 900 + 100)});
+    if (r() < .3) D.login.push({t: at(hour()), device: pick(dev), sys: 'iOS 19', net: pick(['Wi-Fi', 'Wi-Fi', 'Wi-Fi', '4G']), ip: '10.0.0.' + Math.floor(r() * 9)});
+    if (r() < .012) D.posted.push({t: at(19), likes: Math.floor(r() * r() * 900)});
   }
   for (let i = 0; i < 260; i++) { const t = new Date(2026, 1, 14, hour(), Math.floor(r() * 60)); D.watch.push({t}); }
-  return {D, meta: {user: 'demo_user'}, demo: true};
+  for (let i = 0; i < 40; i++) D.following.push({t: new Date(2024 + Math.floor(r() * 2), Math.floor(r() * 12), 1 + Math.floor(r() * 28)), user: pick(creators)});
+  for (let i = 0; i < 25; i++) D.fans.push({t: new Date(2025, Math.floor(r() * 12), 1 + Math.floor(r() * 28)), user: 'fan_' + i});
+  const NM = {watch: 'Переглянуті відео', like: 'Лайкнуті відео', fav: 'Обрані відео', search: 'Пошуки', comment: 'Коментарі', share: 'Поширення', dm: 'Повідомлення в директі', following: 'Нові підписки', fans: 'Нові підписники', login: 'Входи в акаунт', posted: 'Твої відео'};
+  for (const k of KINDS) if (D[k].length) D.sec.set(NM[k], D[k].map(x => x.t));
+  for (const [n, c] of [['Обрані звуки', 34], ['Переглянуті ефіри', 57], ['Обрані хештеги', 9], ['Заблоковані акаунти', 3]]) D.sec.set(n, Array.from({length: c}, () => new Date(2026, Math.floor(r() * 12), 1 + Math.floor(r() * 28), hour())));
+  return {D, meta: {user: 'demo_user', prof: {followercount: 312, followingcount: 187}}, demo: true};
 }
 
 /* ---------- story player ---------- */
@@ -526,7 +692,7 @@ function start(data, year) {
   cur = data;
   const ys = years(data.D);
   if (year == null) { const now = new Date().getFullYear(); year = ys.some(y => y[0] === now) ? now : ys[0]?.[0] ?? 'all'; }
-  curS = compute(data.D, year);
+  curS = compute(data.D, year, data.meta);
   SL = build(curS, data.meta, data.demo, ys);
   renderYears(ys);
   lastFocus = lastFocus || document.activeElement;
