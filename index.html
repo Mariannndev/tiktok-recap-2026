@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мій рік у стрічці 2026</title>
+<meta name="claude:search" content="Підсумки року для архіву даних TikTok у стилі річних музичних підсумків: перетягни ZIP з даними акаунта, і сторінка покаже яскраві слайди-сторіс зі статистикою переглядів, годиною пік, найдовшою серією, пошуками, лайками й переписками. Усе рахується локально в браузері, є демо-режим і картинка-підсумок.">
+<meta name="description" content="Підсумки року для твого архіву TikTok: кинь ZIP — і дивись свій рік у сторіс. Все локально, нічого не завантажується на сервер.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0b10;--ink:#f6f3ff;--blue:#2f3cff;--pink:#ff4fa3;--lime:#d7ff3a;--orange:#ff6a1a;--lilac:#c7a6ff;--mint:#5ff2c4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num,.mid{font-family:Unbounded,Manrope,system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+
+/* landing */
+.hero{position:relative;min-height:100dvh;padding:clamp(24px,6vw,64px) 20px 48px;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1240px;margin:0 auto;isolation:isolate}
+.shapes{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.shapes i{position:absolute;display:block}
+.shapes .a{width:62vmax;height:62vmax;border-radius:50%;background:var(--blue);right:-22vmax;top:-18vmax}
+.shapes .b{width:30vmax;height:30vmax;background:var(--pink);right:6vw;bottom:-12vmax;border-radius:50%;animation:float 9s ease-in-out infinite}
+.shapes .c{width:22vmax;height:22vmax;background:var(--orange);right:30vw;top:18vh;clip-path:polygon(50% 0,58% 30%,85% 15%,70% 42%,100% 50%,70% 58%,85% 85%,58% 70%,50% 100%,42% 70%,15% 85%,30% 58%,0 50%,30% 42%,15% 15%,42% 30%);animation:spin 40s linear infinite;opacity:.95}
+.shapes .d{left:-10vw;right:-10vw;height:9vmax;bottom:14vh;transform:rotate(-8deg);background:repeating-linear-gradient(90deg,var(--lime) 0 3vmax,transparent 3vmax 5vmax);opacity:.55}
+.kick{margin:0;font-weight:800;color:var(--lime)}
+.hero h1{font-size:clamp(44px,10vw,124px);font-weight:900;max-width:11ch;text-shadow:0 2px 30px rgba(0,0,0,.25)}
+.hero h1 span{color:var(--lime)}
+.lede{margin:0;max-width:34em;font-size:clamp(17px,2vw,20px)}
+.drop{display:grid;gap:4px;place-items:start;max-width:560px;padding:26px 24px;border:3px dashed var(--lime);border-radius:22px;background:rgba(12,11,16,.78);backdrop-filter:blur(6px);cursor:pointer;transition:transform .15s,background .15s}
+.drop b{font:800 clamp(20px,3vw,26px)/1.1 Unbounded,sans-serif;color:var(--lime)}
+.drop:hover,.drop.over{transform:scale(1.02);background:rgba(47,60,255,.55)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:46px;padding:10px 20px;border-radius:999px;border:2px solid currentColor;background:transparent;font-weight:800}
+.btn.fill{background:var(--lime);border-color:var(--lime);color:#0c0b10}
+#status{margin:0;min-height:1.5em;font-weight:700}
+#status.err{color:#ffb4d6}
+.safe{margin:0;font-size:14px;opacity:.8;max-width:40em}
+.years{display:flex;flex-wrap:wrap;gap:8px}
+.years[hidden]{display:none}
+.how{max-width:1240px;margin:0 auto;padding:40px 20px 80px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.how h2{font-size:clamp(26px,4vw,40px);grid-column:1/-1}
+.how div{background:#17151f;border-radius:20px;padding:20px}
+.how b{display:block;font:900 34px/1 Unbounded,sans-serif;color:var(--pink);margin-bottom:10px}
+.how p{margin:0}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 40px;font-size:14px;opacity:.65}
+
+/* story */
+#story{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000}
+#story[hidden]{display:none}
+.frame{position:relative;width:min(100vw,480px);height:min(100dvh,880px);overflow:hidden;background:var(--sb);color:var(--sf);container-type:size;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media(min-width:560px) and (min-height:700px){.frame{border-radius:28px}}
+.bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px;z-index:3}
+.bar{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--sf) 28%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--sf)}
+.bar.done i{width:100%}
+.bar.on i{animation:fill 8s linear forwards}
+.bar.on.last i{animation:none;width:100%}
+.paused .bar.on i{animation-play-state:paused}
+@keyframes fill{to{width:100%}}
+.close{position:absolute;top:24px;right:10px;z-index:4;width:44px;height:44px;border:0;background:transparent;font-size:30px;line-height:1;color:var(--sf)}
+.side{position:absolute;top:50%;translate:0 -50%;width:52px;height:52px;border-radius:50%;border:0;background:#1d1b25;color:#fff;font-size:24px;display:none}
+.side.p{left:max(12px,calc(50% - 320px))}.side.n{right:max(12px,calc(50% - 320px))}
+@media(min-width:720px){.side{display:block}}
+.slide{position:absolute;inset:0}
+.in{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:76px 26px 36px;overflow:auto}
+.in>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.in>:nth-child(2){animation-delay:.12s}.in>:nth-child(3){animation-delay:.3s}.in>:nth-child(4){animation-delay:.48s}.in>:nth-child(5){animation-delay:.64s}.in>:nth-child(n+6){animation-delay:.8s}
+@keyframes rise{from{opacity:0;translate:0 24px}}
+.in p{margin:0;font-size:17px;max-width:30ch;font-weight:600}
+.in .k{font-weight:800;font-size:15px;opacity:.85}
+.in h2{font-size:clamp(30px,11cqw,52px);font-weight:900}
+.num{display:block;font-size:clamp(56px,21cqw,120px);font-weight:900;letter-spacing:-.03em;line-height:.95}
+.mid{display:block;font-size:clamp(32px,12cqw,62px);font-weight:900;overflow-wrap:anywhere}
+.in .tiny{font-size:13px;font-weight:600;opacity:.8}
+.hint{opacity:.7}
+.pill{display:inline-block;align-self:flex-start;padding:6px 14px;border-radius:999px;background:var(--sf);color:var(--sb);font-weight:800}
+.chart{display:flex;align-items:flex-end;gap:3px;height:110px}
+.chart .c{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.chart b{display:block;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--sf) 32%,transparent);transform-origin:bottom;animation:grow .9s .3s cubic-bezier(.2,.8,.2,1) both}
+.chart .hi b{background:var(--sf)}
+.chart span{font-size:13px;height:18px;line-height:18px;text-align:center;font-weight:700;opacity:.85;white-space:nowrap}
+@keyframes grow{from{transform:scaleY(0)}}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}
+.heat i{aspect-ratio:1;border-radius:2px;background:color-mix(in srgb,var(--sf) 12%,transparent)}
+.heat .x{visibility:hidden}.heat .l1{background:color-mix(in srgb,var(--sf) 35%,transparent)}.heat .l2{background:color-mix(in srgb,var(--sf) 58%,transparent)}.heat .l3{background:color-mix(in srgb,var(--sf) 80%,transparent)}.heat .l4{background:var(--sf)}
+ol.top{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ol.top li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:baseline;font-weight:800;font-size:clamp(17px,5.4cqw,24px);line-height:1.2}
+ol.top li em{font:900 1em Unbounded,sans-serif;font-style:normal;opacity:.6}
+ol.top li span{overflow-wrap:anywhere}
+ol.top li small{font-size:14px;opacity:.75}
+.facts{display:grid;gap:12px}
+.facts div{border-top:2px solid color-mix(in srgb,var(--sf) 35%,transparent);padding-top:10px}
+.facts b{display:block;font:900 clamp(26px,9cqw,42px)/1 Unbounded,sans-serif}
+.quote{font-size:19px;font-weight:700;border-left:4px solid var(--sf);padding-left:12px;overflow-wrap:anywhere;max-width:32ch}
+.sum{display:flex;justify-content:center}
+.sum img{max-height:52cqh;max-width:100%;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45);user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .btn{min-height:44px;padding:8px 16px;font-size:15px}
+.acts .btn.fill{background:var(--sf);border-color:var(--sf);color:var(--sb)}
+.ych{display:flex;flex-wrap:wrap;gap:6px;font-size:14px}
+.ych .btn{min-height:44px;padding:6px 14px;font-size:14px}
+.ych .btn[aria-current]{background:var(--sf);color:var(--sb)}
+
+/* decorations */
+.deco{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.deco i{position:absolute;display:block}
+.d0 i:nth-child(1){width:86cqw;height:86cqw;border-radius:50%;background:var(--sa);right:-42cqw;bottom:-32cqw;animation:float 8s ease-in-out infinite}
+.d0 i:nth-child(2){width:24cqw;height:24cqw;border-radius:50%;border:4cqw solid var(--sa);left:-8cqw;top:12cqh}
+.d0 i:nth-child(3){width:8cqw;height:8cqw;border-radius:50%;background:var(--sf);right:14cqw;top:14cqh;opacity:.6}
+.d1 i:nth-child(1){left:-30%;right:-30%;height:20cqh;bottom:-2cqh;rotate:-12deg;background:repeating-linear-gradient(90deg,var(--sa) 0 7cqw,transparent 7cqw 12cqw)}
+.d1 i:nth-child(2){width:26cqw;height:26cqw;background:var(--sa);right:-6cqw;top:9cqh;border-radius:6cqw;animation:spin 18s linear infinite}
+.d1 i:nth-child(3){display:none}
+.d2 i:nth-child(1){width:70cqw;height:70cqw;right:-26cqw;top:-14cqw;background:var(--sa);clip-path:polygon(50% 0,58% 30%,85% 15%,70% 42%,100% 50%,70% 58%,85% 85%,58% 70%,50% 100%,42% 70%,15% 85%,30% 58%,0 50%,30% 42%,15% 15%,42% 30%);animation:spin 30s linear infinite}
+.d2 i:nth-child(2){width:18cqw;height:18cqw;border-radius:50%;background:var(--sf);left:8cqw;bottom:6cqh;opacity:.25}
+.d2 i:nth-child(3){display:none}
+.d3 i{height:5cqh;border-radius:99px;background:var(--sa);left:-10cqw;animation:slide 7s ease-in-out infinite alternate}
+.d3 i:nth-child(1){width:60cqw;bottom:2cqh}.d3 i:nth-child(2){width:44cqw;bottom:8cqh;animation-delay:-2s;opacity:.75}.d3 i:nth-child(3){width:28cqw;bottom:14cqh;animation-delay:-4s;opacity:.5}
+@keyframes spin{to{rotate:360deg}}
+@keyframes float{50%{translate:0 -3vmin}}
+@keyframes slide{to{translate:14cqw 0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.bar.on i{width:100%}}
+</style>
+</head>
+<body>
+<main id="home">
+  <section class="hero">
+    <div class="shapes" aria-hidden="true"><i class="a"></i><i class="d"></i><i class="b"></i><i class="c"></i></div>
+    <p class="kick">Підсумки року для твого архіву TikTok</p>
+    <h1>Твій рік у стрічці <span>’26</span></h1>
+    <p class="lede">Кинь сюди ZIP з даними акаунта — і дивись свій рік у сторіс: скільки відео, о котрій ти скролиш, найдовша серія, пошуки, лайки й головна людина в директі.</p>
+    <label id="drop" class="drop" tabindex="0">
+      <input id="file" type="file" accept=".zip,.json,.txt,application/zip" hidden>
+      <b>Перетягни ZIP сюди</b>
+      <span>або натисни, щоб вибрати файл</span>
+    </label>
+    <div class="row"><button id="demo" class="btn" type="button">Спробувати на демо-даних</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="years" class="years" hidden></div>
+    <p class="safe">Архів розбирається тільки у твоєму браузері. Нічого не надсилається на сервер — можна відкрити сторінку навіть без інтернету після завантаження.</p>
+  </section>
+  <section class="how" aria-labelledby="how-t">
+    <h2 id="how-t">Як отримати архів</h2>
+    <div><b>1</b><p>У застосунку TikTok: Профіль → ☰ → Налаштування і конфіденційність → Обліковий запис.</p></div>
+    <div><b>2</b><p>Обери «Завантажити дані», формат <strong>JSON</strong> (TXT теж підійде), познач «Усі дані» і надішли запит.</p></div>
+    <div><b>3</b><p>Коли архів буде готовий (зазвичай від кількох годин до кількох днів), завантаж ZIP на вкладці «Завантажити дані».</p></div>
+    <div><b>4</b><p>Кинь ZIP на цю сторінку. Розпаковувати не треба.</p></div>
+  </section>
+  <footer>Неофіційний проєкт для фану. Не повʼязаний із TikTok чи будь-яким стримінговим сервісом. Час перегляду — оцінка, бо архів не зберігає тривалість.</footer>
+</main>
+
+<div id="story" hidden>
+  <button class="side p" id="sp" type="button" aria-label="Попередній слайд">←</button>
+  <div class="frame" id="frame">
+    <div class="bars" id="bars"></div>
+    <button class="close" id="close" type="button" aria-label="Закрити">×</button>
+    <div class="slide" id="slide" aria-live="polite"></div>
+  </div>
+  <button class="side n" id="sn" type="button" aria-label="Наступний слайд">→</button>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('uk-UA');
+const pl = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; return f[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b > 1 && b < 5 ? 1 : 2]; };
+const MG = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+const MN = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const MS = ['с','л','б','к','т','ч','л','с','в','ж','л','г'];
+const WD = ['понеділок','вівторок','середа','четвер','пʼятниця','субота','неділя'];
+const WS = ['пн','вт','ср','чт','пт','сб','нд'];
+const wd = d => (d.getDay() + 6) % 7;
+const dayNum = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const fromNum = n => { const u = new Date(n * 864e5); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); };
+const dstr = (d, y) => `${d.getDate()} ${MG[d.getMonth()]}${y ? ' ' + d.getFullYear() : ''}`;
+const KINDS = ['watch','like','fav','search','comment','share','dm','following','fans','login','posted'];
+const empty = () => Object.fromEntries(KINDS.map(k => [k, []]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C = {blue:'#2f3cff',pink:'#ff4fa3',lime:'#d7ff3a',orange:'#ff6a1a',lilac:'#c7a6ff',black:'#0c0b10',white:'#ffffff',mint:'#5ff2c4'};
+
+/* ---------- ZIP (no libraries: native DecompressionStream) ---------- */
+async function unzip(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
+  let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('це не схоже на ZIP-архів');
+  let count = v.getUint16(e + 10, true), off = v.getUint32(e + 16, true);
+  if (off === 0xffffffff || count === 0xffff) {
+    const l = e - 20;
+    if (l >= 0 && v.getUint32(l, true) === 0x07064b50) { const z = Number(v.getBigUint64(l + 8, true)); count = Number(v.getBigUint64(z + 32, true)); off = Number(v.getBigUint64(z + 48, true)); }
+  }
+  const ents = [];
+  for (let i = 0, p = off; i < count && p + 46 <= buf.byteLength && v.getUint32(p, true) === 0x02014b50; i++) {
+    const method = v.getUint16(p + 10, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true);
+    let csize = v.getUint32(p + 20, true), lo = v.getUint32(p + 42, true);
+    const name = td.decode(u8.subarray(p + 46, p + 46 + nl));
+    if (csize === 0xffffffff || lo === 0xffffffff) {
+      for (let q = p + 46 + nl, end = q + xl; q + 4 <= end;) {
+        const id = v.getUint16(q, true), sz = v.getUint16(q + 2, true);
+        if (id === 1) { let r = q + 4; if (v.getUint32(p + 24, true) === 0xffffffff) r += 8; if (csize === 0xffffffff) { csize = Number(v.getBigUint64(r, true)); r += 8; } if (lo === 0xffffffff) lo = Number(v.getBigUint64(r, true)); }
+        q += 4 + sz;
+      }
+    }
+    ents.push({name, method, csize, lo});
+    p += 46 + nl + xl + cl;
+  }
+  const read = async en => {
+    const s = en.lo + 30 + v.getUint16(en.lo + 26, true) + v.getUint16(en.lo + 28, true);
+    const raw = u8.subarray(s, s + en.csize);
+    if (en.method === 0) return raw;
+    if (en.method !== 8) throw new Error('непідтримуване стиснення в архіві');
+    return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  return {ents, read};
+}
+
+/* ---------- TikTok export parsing (JSON or TXT, any key naming) ---------- */
+const RULES = [
+  [/chat history with\s*(.*?):?\s*$/i, 'dm'],
+  [/chat|direct ?message/i, 'dm'],
+  [/login/i, 'login'],
+  [/comment/i, 'comment'],
+  [/search/i, 'search'],
+  [/share/i, 'share'],
+  [/itemfavorite|like/i, 'like'],
+  [/favorite ?video|collection/i, 'fav'],
+  [/favorite|block|live|purchase|gift|coin|status|\bads?\b|advert|off ?tiktok|setting|hashtag|sound|effect|location|deleted|autofill|shop|order|wallet|income/i, 'skip'],
+  [/fans|follower/i, 'fans'],
+  [/following|follow/i, 'following'],
+  [/browsing|watch/i, 'watch'],
+  [/^videos?$|^posts?$/i, 'posted'],
+];
+function classify(path) {
+  for (let i = path.length - 1; i >= 0; i--) for (const [re, k] of RULES) {
+    const m = String(path[i]).match(re);
+    if (m) return {k, partner: k === 'dm' && m[1] ? m[1].trim() : undefined};
+  }
+  return null;
+}
+const norm = o => { const r = {}; for (const k in o) r[k.toLowerCase().replace(/[\s_]+/g, '')] = o[k]; return r; };
+function pdate(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') { const d = new Date(v < 1e12 ? v * 1000 : v); return isNaN(d) ? null : d; }
+  const m = String(v).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
+  const d = new Date(v); return isNaN(d) ? null : d;
+}
+function rec(D, cls, o) {
+  const n = norm(o), t = pdate(n.date ?? n.time ?? n.createtime ?? n.timestamp);
+  if (!t) return;
+  D[cls.k].push({t, term: n.searchterm ?? n.term ?? n.keyword, text: n.comment ?? n.content ?? n.message,
+    method: n.method ?? n.sharemethod, partner: cls.partner || n.partner, device: n.devicemodel ?? n.device ?? n.devicesystem});
+}
+function walk(D, node, path, meta) {
+  if (Array.isArray(node)) {
+    const f = node.find(x => x && typeof x === 'object' && !Array.isArray(x));
+    if (f && Object.keys(f).some(k => /date|time/i.test(k))) {
+      const c = classify(path);
+      if (c && c.k !== 'skip') for (const o of node) if (o && typeof o === 'object') rec(D, c, o);
+      return;
+    }
+    for (const x of node) if (x && typeof x === 'object') walk(D, x, path, meta);
+    return;
+  }
+  if (node && typeof node === 'object') {
+    if (!meta.user && path.some(p => /profile/i.test(p))) { const n = norm(node); if (typeof n.username === 'string' && n.username) meta.user = n.username; }
+    for (const k in node) walk(D, node[k], [...path, k], meta);
+  }
+}
+function parseTxt(text) {
+  const out = []; let cur = null, partner = null;
+  const push = () => { if (cur && cur.date) { if (partner) cur.partner = partner; out.push(cur); } cur = null; };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) { push(); continue; }
+    let m = line.match(/^(?:>+\s*)?chat history with\s*(.+?):?\s*$/i);
+    if (m) { push(); partner = m[1]; continue; }
+    m = line.match(/^([A-Za-z][A-Za-z ]{0,30}?):\s?(.*)$/);
+    if (m) {
+      const k = m[1].toLowerCase().replace(/\s+/g, '');
+      if (k === 'date' && cur && cur.date) push();
+      cur = cur || {}; cur[k] = m[2];
+    } else if (cur) { const last = Object.keys(cur).pop(); if (last) cur[last] += '\n' + line; }
+  }
+  push(); return out;
+}
+async function ingest(file, say) {
+  const D = empty(), meta = {user: null};
+  const handle = async (name, bytes) => {
+    const low = name.toLowerCase();
+    if (low.endsWith('.zip')) return fromZip(bytes.slice().buffer);
+    if (!/\.(json|txt)$/.test(low)) return;
+    const text = new TextDecoder().decode(bytes).replace(/^\uFEFF/, '');
+    if (low.endsWith('.json')) { let j; try { j = JSON.parse(text); } catch { return; } walk(D, j, [], meta); }
+    else {
+      const seg = name.replace(/\.txt$/i, '').split(/[\\/]/).filter(Boolean);
+      if (!meta.user && /profile/i.test(name)) { const m = text.match(/^user ?name:\s*(.+)$/im); if (m) meta.user = m[1].trim(); }
+      const c = classify(seg);
+      if (c && c.k !== 'skip') for (const o of parseTxt(text)) rec(D, c, o);
+    }
+  };
+  const fromZip = async buf => {
+    const z = await unzip(buf);
+    const list = z.ents.filter(e => /\.(json|txt|zip)$/i.test(e.name) && !/(^|\/)__MACOSX\//.test(e.name));
+    let i = 0;
+    for (const en of list) { say(`Розпаковую… ${++i} з ${list.length}`); await handle(en.name, await z.read(en)); }
+  };
+  const buf = await file.arrayBuffer();
+  if (/\.zip$/i.test(file.name) || (buf.byteLength > 4 && new DataView(buf).getUint32(0, true) === 0x04034b50)) await fromZip(buf);
+  else await handle(file.name, new Uint8Array(buf));
+  return {D, meta};
+}
+
+/* ---------- stats ---------- */
+const top = a => { const m = new Map(); for (const x of a) if (x) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1])[0]; };
+function compute(D, year) {
+  const inY = r => year === 'all' || r.t.getFullYear() === year;
+  const S = {year};
+  for (const k of KINDS) S[k] = D[k].filter(inY);
+  const P = S.watch.length ? S.watch : S.like;
+  S.pk = S.watch.length ? 'watch' : 'like';
+  S.has = P.length > 0;
+  if (S.has) {
+    const days = new Map(), hours = Array(24).fill(0), wds = Array(7).fill(0), mons = Array(12).fill(0);
+    let night = 0, min = Infinity, max = -Infinity;
+    for (const {t} of P) {
+      const h = t.getHours(); hours[h]++; wds[wd(t)]++; mons[t.getMonth()]++; if (h < 5) night++;
+      const n = dayNum(t); days.set(n, (days.get(n) || 0) + 1); if (n < min) min = n; if (n > max) max = n;
+    }
+    let bd = min, bc = 0; for (const [n, c] of days) if (c > bc) { bc = c; bd = n; }
+    const ks = [...days.keys()].sort((a, b) => a - b);
+    let best = 1, bs = ks[0], run = 1, rs = ks[0];
+    for (let i = 1; i < ks.length; i++) { if (ks[i] === ks[i - 1] + 1) run++; else { run = 1; rs = ks[i]; } if (run > best) { best = run; bs = rs; } }
+    const mx = a => a.indexOf(Math.max(...a));
+    Object.assign(S, {days, hours, wds, mons, night, min, max, bestDay: fromNum(bd), bestCount: bc, streak: best,
+      streakStart: fromNum(bs), streakEnd: fromNum(bs + best - 1), active: days.size, peak: mx(hours), topWd: mx(wds), topMon: mx(mons)});
+  }
+  const tc = new Map();
+  for (const r of S.search) { const k = String(r.term || '').trim().toLowerCase().replace(/\s+/g, ' '); if (k) tc.set(k, (tc.get(k) || 0) + 1); }
+  S.topSearch = [...tc].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  S.uniqSearch = tc.size;
+  const em = new Map(); let longest = '';
+  for (const r of S.comment) {
+    const t = String(r.text || '');
+    for (const x of t.match(/\p{Extended_Pictographic}/gu) || []) em.set(x, (em.get(x) || 0) + 1);
+    if (t.length > longest.length) longest = t;
+  }
+  S.topEmoji = [...em].sort((a, b) => b[1] - a[1])[0];
+  S.longest = longest.length > 160 ? longest.slice(0, 157) + '…' : longest;
+  S.topMethod = top(S.share.map(r => r.method));
+  const pc = new Map(); for (const r of S.dm) { const p = r.partner || ''; pc.set(p, (pc.get(p) || 0) + 1); }
+  S.chats = pc.size;
+  S.topChat = [...pc].filter(x => x[0]).sort((a, b) => b[1] - a[1])[0];
+  S.topDevice = top(S.login.map(r => r.device));
+  return S;
+}
+function persona(h) {
+  if (h < 5) return ['Нічна сова', 'Найактивніше — тоді, коли всі вже сплять.'];
+  if (h < 10) return ['Ранній скролер', 'Стрічка замість будильника і кави.'];
+  if (h < 16) return ['Денний дрифтер', 'Одне відео на перерві. Ну, може два.'];
+  if (h < 21) return ['Вечірній марафонець', 'Справи зроблено — час заслуженого скролу.'];
+  return ['«Ще одне — і спати»', 'Класика жанру: останнє відео перед сном. І ще одне.'];
+}
+const METHODS = {chat_merge: 'чати TikTok', chat: 'чати TikTok', copy: 'копіювання посилання', copylink: 'копіювання посилання', instagram: 'Instagram', telegram: 'Telegram', whatsapp: 'WhatsApp', facebook: 'Facebook', sms: 'SMS', more: 'меню «Більше»', download: 'завантаження'};
+
+/* ---------- slides ---------- */
+function build(S, meta, demo, ys) {
+  const out = [], add = (bg, fg, ac, d, h, after) => out.push({bg, fg, ac, d, h, after});
+  const all = S.year === 'all', per = all ? 'за весь час' : `за ${S.year}`;
+  const N = n => `<span class="num" data-n="${n}">${fmt(n)}</span>`;
+  const unit = n => S.pk === 'watch' ? 'відео' : pl(n, ['лайк', 'лайки', 'лайків']);
+  add(C.blue, C.lime, C.pink, 0, `<p class="k">${meta.user ? '@' + esc(meta.user) : 'Привіт!'}${demo ? ' · демо-дані' : ''}</p>
+    <h2>Твій ${all ? 'весь час' : S.year}<br>у стрічці</h2><p>Ми розібрали твій архів по хвилинах. Буде чесно.</p><p class="tiny hint">Тапни праворуч — далі, ліворуч — назад, затисни — пауза.</p>`);
+  if (S.watch.length) {
+    const hrs = S.watch.length * 20 / 3600;
+    add(C.pink, C.black, C.blue, 1, `<p class="k">Відео у твоїй стрічці ${per}</p>${N(S.watch.length)}
+      <p>Це приблизно <b>${fmt(hrs)} ${pl(Math.round(hrs), ['година', 'години', 'годин'])}</b> безперервного скролу. У середньому ${fmt(S.watch.length / S.active)} відео в активний день.</p>
+      <p class="tiny">Оцінка: ~20 секунд на відео — архів не зберігає тривалість. Перегляди в архіві: з ${dstr(fromNum(S.min), all)} по ${dstr(fromNum(S.max), all)}.</p>`);
+  }
+  if (S.has) {
+    add(C.lime, C.blue, C.pink, 2, `<p class="k">Найбільший день скролу</p><span class="mid">${dstr(S.bestDay, all)}</span>
+      ${N(S.bestCount)}<p>${unit(S.bestCount)} за один день. Що тоді сталося?</p>`);
+    const [pn, pd] = persona(S.peak), hl = Array.from({length: 24}, (_, i) => i % 6 ? '' : String(i));
+    add(C.black, C.white, C.lime, 3, `<p class="k">Твоя година пік</p><span class="num">${String(S.peak).padStart(2, '0')}:00</span>
+      ${bars(S.hours, hl, S.peak)}<span class="pill">${pn}</span><p>${pd}${S.night ? ` ${Math.round(S.night / (S.watch.length || S.like.length) * 100)}% — між північчю і пʼятою ранку.` : ''}</p>`);
+    add(C.lilac, C.black, C.blue, 0, `<p class="k">Твій ритм</p><h2>${cap(WD[S.topWd])} — твій день</h2>${bars(S.wds, WS, S.topWd)}
+      ${all ? '' : `<p>А найгарячіший місяць — <b>${MN[S.topMon]}</b>.</p>${bars(S.mons, MS, S.topMon)}`}`);
+    const span = all ? 365 : Math.min(365 + (S.year % 4 === 0), dayNum(new Date(S.year, 11, 31)) - dayNum(new Date(S.year, 0, 1)) + 1);
+    add(C.orange, C.black, C.white, 1, `<p class="k">Найдовша серія</p>${N(S.streak)}<p>${pl(S.streak, ['день', 'дні', 'днів'])} поспіль без жодного пропуску: з ${dstr(S.streakStart, all)} по ${dstr(S.streakEnd, all)}.</p>
+      ${heat(S)}<p class="tiny">Активних днів: ${fmt(S.active)}${all ? '' : ` з ${span}`}.</p>`);
+  }
+  if (S.like.length) {
+    const r = S.watch.length ? Math.max(1, Math.round(S.watch.length / S.like.length)) : 0;
+    add(C.mint, C.black, C.pink, 2, `<p class="k">Лайків ${per}</p>${N(S.like.length)}
+      ${r ? `<p>Серце отримувало приблизно кожне <b>${r}-те</b> відео. ${r <= 5 ? 'Щедро!' : r >= 20 ? 'Вибагливий смак.' : 'Збалансовано.'}</p>` : ''}
+      ${S.fav.length ? `<p>А ще <b>${fmt(S.fav.length)}</b> ${pl(S.fav.length, ['відео', 'відео', 'відео'])} збережено в обране — на потім. Ну звісно.</p>` : ''}`);
+  } else if (S.fav.length) {
+    add(C.mint, C.black, C.pink, 2, `<p class="k">В обраному ${per}</p>${N(S.fav.length)}<p>відео збережено «на потім».</p>`);
+  }
+  if (S.search.length) {
+    add(C.blue, C.white, C.lime, 3, `<p class="k">Твої пошуки</p>${N(S.search.length)}<p>${pl(S.search.length, ['запит', 'запити', 'запитів'])}, з них унікальних — ${fmt(S.uniqSearch)}. Ось що цікавило найбільше:</p>
+      <ol class="top">${S.topSearch.map(([t, c], i) => `<li><em>${i + 1}</em><span>${esc(t)}</span><small>×${c}</small></li>`).join('')}</ol>`);
+  }
+  if (S.comment.length) {
+    add(C.lime, C.black, C.pink, 0, `<p class="k">Коментарі ${per}</p>${N(S.comment.length)}
+      ${S.topEmoji ? `<p>Улюблений емодзі: <span style="font-size:1.8em;vertical-align:middle">${esc(S.topEmoji[0])}</span> — ${fmt(S.topEmoji[1])} ${pl(S.topEmoji[1], ['раз', 'рази', 'разів'])}.</p>` : ''}
+      ${S.longest ? `<p class="tiny">Найдовший коментар:</p><p class="quote">${esc(S.longest)}</p>` : ''}`);
+  }
+  if (S.share.length) {
+    const m = S.topMethod && (METHODS[String(S.topMethod[0]).toLowerCase()] || S.topMethod[0]);
+    add(C.orange, C.black, C.blue, 2, `<p class="k">Поширено відео</p>${N(S.share.length)}<p>${m ? `Найчастіше — через <b>${esc(m)}</b>.` : ''} Ти — той друг, який завжди кидає щось смішне.</p>`);
+  }
+  if (S.dm.length) {
+    add(C.pink, C.black, C.lime, 1, `<p class="k">${S.topChat ? 'Твоя головна людина в директі' : 'Повідомлення в директі'}</p>
+      ${S.topChat ? `<span class="mid">@${esc(S.topChat[0])}</span><p><b>${fmt(S.topChat[1])}</b> ${pl(S.topChat[1], ['повідомлення', 'повідомлення', 'повідомлень'])} у вашому чаті.</p>` : N(S.dm.length)}
+      <p>Усього ${fmt(S.dm.length)} ${pl(S.dm.length, ['повідомлення', 'повідомлення', 'повідомлень'])}${S.chats > 1 ? ` у ${fmt(S.chats)} ${pl(S.chats, ['чаті', 'чатах', 'чатах'])}` : ''}.</p>`);
+  }
+  const facts = [
+    [S.following.length, pl(S.following.length, ['нова підписка', 'нові підписки', 'нових підписок'])],
+    [S.fans.length, pl(S.fans.length, ['новий підписник', 'нові підписники', 'нових підписників'])],
+    [S.posted.length, pl(S.posted.length, ['власне відео опубліковано', 'власні відео опубліковано', 'власних відео опубліковано'])],
+    [S.login.length, pl(S.login.length, ['вхід в акаунт', 'входи в акаунт', 'входів в акаунт'])],
+  ].filter(f => f[0]);
+  if (facts.length) {
+    add(C.lilac, C.black, C.orange, 3, `<p class="k">А ще ${per}</p><div class="facts">${facts.map(([n, l]) => `<div><b data-n="${n}">${fmt(n)}</b>${l}</div>`).join('')}</div>
+      ${S.topDevice ? `<p class="tiny">Найчастіший пристрій: ${esc(S.topDevice[0])}</p>` : ''}`);
+  }
+  const yc = ys.length > 1 ? `<div class="ych"><span style="align-self:center">Інший період:</span>${ys.map(([y]) => `<button class="btn" type="button" data-year="${y}"${y === S.year ? ' aria-current="true"' : ''}>${y}</button>`).join('')}<button class="btn" type="button" data-year="all"${all ? ' aria-current="true"' : ''}>весь час</button></div>` : '';
+  add(C.black, C.white, C.lime, 2, `<p class="k">Твій ${all ? 'весь час' : S.year} одним кадром</p><div class="sum"><img id="card" alt="Картка-підсумок року"></div>
+    <p class="tiny">Затисни або клацни правою кнопкою на картинці, щоб зберегти.</p>
+    <div class="acts"><button class="btn fill" type="button" id="dl">Зберегти PNG</button><button class="btn" type="button" id="cp">Скопіювати текст</button><button class="btn" type="button" id="again">З початку</button><button class="btn" type="button" id="other">Інший файл</button></div>${yc}`,
+    async el => { const url = await card(S, meta); const img = el.querySelector('#card'); if (img) img.src = url; });
+  return out;
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+function bars(arr, labels, hi) {
+  const m = Math.max(...arr) || 1;
+  return `<div class="chart">${arr.map((v, i) => `<div class="c${i === hi ? ' hi' : ''}"><b style="height:${Math.max(3, v / m * 100)}%"></b><span>${labels[i] ?? ''}</span></div>`).join('')}</div>`;
+}
+function heat(S) {
+  let a, b;
+  if (S.year === 'all') { b = S.max; a = b - 364; } else { a = dayNum(new Date(S.year, 0, 1)); b = dayNum(new Date(S.year, 11, 31)); }
+  const vals = [...S.days.values()].sort((x, y) => x - y), q = f => vals[Math.floor((vals.length - 1) * f)] || 1, t = [q(.25), q(.5), q(.75)];
+  let h = '<i class="x"></i>'.repeat(wd(fromNum(a)));
+  for (let n = a; n <= b; n++) { const c = S.days.get(n) || 0; h += `<i class="l${!c ? 0 : c <= t[0] ? 1 : c <= t[1] ? 2 : c <= t[2] ? 3 : 4}"></i>`; }
+  return `<div class="heat" aria-label="Календар активності">${h}</div>`;
+}
+function rows(S) {
+  const r = [];
+  if (S.watch.length) r.push(['Відео в стрічці', fmt(S.watch.length)]);
+  if (S.has) r.push(['Година пік', `${String(S.peak).padStart(2, '0')}:00 · ${persona(S.peak)[0]}`], ['Найдовша серія', `${S.streak} ${pl(S.streak, ['день', 'дні', 'днів'])} поспіль`]);
+  if (S.like.length) r.push(['Лайків', fmt(S.like.length)]);
+  if (S.topSearch[0]) r.push(['Топ пошук', S.topSearch[0][0]]);
+  if (S.topChat) r.push(['Головна людина в директі', '@' + S.topChat[0]]);
+  if (S.comment.length) r.push(['Коментарів', fmt(S.comment.length)]);
+  return r.slice(0, 5);
+}
+async function card(S, meta) {
+  try { await Promise.all([document.fonts.load('900 90px Unbounded'), document.fonts.load('700 40px Manrope')]); } catch {}
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const g = c.getContext('2d'), circ = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  g.fillStyle = C.blue; g.fillRect(0, 0, 1080, 1920);
+  g.fillStyle = C.pink; circ(1010, 170, 300);
+  g.fillStyle = C.lime; circ(1060, 1900, 240);
+  g.fillStyle = C.orange; for (let i = 0; i < 9; i++) g.fillRect(80 + i * 60, 1830, 32, 90);
+  g.fillStyle = C.lime; g.font = '900 100px Unbounded, sans-serif';
+  g.fillText('МІЙ РІК', 72, 240); g.fillText('У СТРІЧЦІ', 72, 360);
+  g.fillStyle = C.white; g.font = '900 230px Unbounded, sans-serif';
+  g.fillText(S.year === 'all' ? 'ВСЕ' : '’' + String(S.year).slice(2), 60, 600);
+  g.font = '700 38px Manrope, sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)';
+  if (meta.user) g.fillText('@' + meta.user, 80, 680);
+  let y = 820;
+  for (const [l, v] of rows(S)) {
+    g.font = '700 38px Manrope, sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(l, 80, y);
+    let fs = 86; g.font = `900 ${fs}px Unbounded, sans-serif`;
+    while (g.measureText(v).width > 920 && fs > 34) { fs -= 4; g.font = `900 ${fs}px Unbounded, sans-serif`; }
+    g.fillStyle = C.white; g.fillText(v, 80, y + 100); y += 196;
+  }
+  return c.toDataURL('image/png');
+}
+function summaryText(S, meta) {
+  return [`Мій ${S.year === 'all' ? 'весь час' : S.year} у стрічці${meta.user ? ' (@' + meta.user + ')' : ''}`, ...rows(S).map(([l, v]) => `${l}: ${v}`)].join('\n');
+}
+
+/* ---------- demo data ---------- */
+function demoData() {
+  let s = 20261;
+  const r = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(r() * a.length)], D = empty();
+  const HW = [6, 4, 2, 1, .5, .3, .4, 1, 2, 2, 2, 2, 3, 4, 3, 3, 3, 4, 5, 6, 7, 8, 9, 8], tot = HW.reduce((a, b) => a + b);
+  const hour = () => { let x = r() * tot; for (let i = 0; i < 24; i++) { x -= HW[i]; if (x <= 0) return i; } return 23; };
+  const terms = ['рецепт сирників', 'рецепт сирників', 'рецепт сирників', 'котики', 'котики', 'англійська за 5 хвилин', 'лайфхаки для кухні', 'кава у львові', 'біг для початківців', 'мемні звуки', 'як зібрати шафу', 'котики', 'осінній образ'];
+  const com = ['😂😂😂', 'це геніально 🔥', 'хочу так само', '😭😭', 'ахаха 😂', 'рецепт, будь ласка 🙏', 'топ 🔥🔥', 'я дивлюсь це вже вдесяте і досі сміюсь, як вперше 😂 збережу собі назавжди'];
+  const ppl = ['best.friend', 'sister_ua', 'gym.buddy', 'oleh_k'];
+  const dev = ['iPhone15,2', 'iPhone15,2', 'iPhone15,2', 'iPad13,4'], meth = ['chat_merge', 'chat_merge', 'instagram', 'telegram', 'copy'];
+  for (const d = new Date(2026, 0, 1); d <= new Date(2026, 11, 17); d.setDate(d.getDate() + 1)) {
+    if (r() < .06 && !(d.getMonth() === 9)) continue;
+    const at = h => { const t = new Date(d); t.setHours(h, Math.floor(r() * 60), Math.floor(r() * 60)); return t; };
+    const we = d.getDay() % 6 === 0, n = Math.round((we ? 68 : 40) * (.3 + r() * 1.5) * (d.getMonth() === 2 ? 1.3 : 1));
+    for (let i = 0; i < n; i++) { const t = at(hour()); D.watch.push({t}); if (r() < .11) D.like.push({t}); if (r() < .012) D.fav.push({t}); if (r() < .01) D.share.push({t, method: pick(meth)}); }
+    if (r() < .55) D.search.push({t: at(hour()), term: pick(terms)});
+    if (r() < .18) D.comment.push({t: at(hour()), text: pick(com)});
+    const m = Math.floor(r() * r() * 30), p = r() < .55 ? ppl[0] : pick(ppl);
+    for (let i = 0; i < m; i++) D.dm.push({t: at(hour()), partner: p});
+    if (r() < .08) D.following.push({t: at(12)});
+    if (r() < .05) D.fans.push({t: at(12)});
+    if (r() < .3) D.login.push({t: at(hour()), device: pick(dev)});
+    if (r() < .012) D.posted.push({t: at(19)});
+  }
+  for (let i = 0; i < 260; i++) { const t = new Date(2026, 1, 14, hour(), Math.floor(r() * 60)); D.watch.push({t}); }
+  return {D, meta: {user: 'demo_user'}, demo: true};
+}
+
+/* ---------- story player ---------- */
+const story = $('#story'), frame = $('#frame'), slideEl = $('#slide'), barsEl = $('#bars');
+let SL = [], idx = 0, cur = null, curS = null, lastFocus = null;
+function years(D) {
+  const src = D.watch.length ? D.watch : D.like.length ? D.like : KINDS.flatMap(k => D[k]);
+  const m = new Map(); for (const {t} of src) { const y = t.getFullYear(); m.set(y, (m.get(y) || 0) + 1); }
+  return [...m].sort((a, b) => b[0] - a[0]);
+}
+function start(data, year) {
+  cur = data;
+  const ys = years(data.D);
+  if (year == null) { const now = new Date().getFullYear(); year = ys.some(y => y[0] === now) ? now : ys[0]?.[0] ?? 'all'; }
+  curS = compute(data.D, year);
+  SL = build(curS, data.meta, data.demo, ys);
+  renderYears(ys);
+  lastFocus = lastFocus || document.activeElement;
+  story.hidden = false; document.body.style.overflow = 'hidden';
+  show(0); $('#close').focus();
+}
+function show(i) {
+  idx = Math.max(0, Math.min(SL.length - 1, i));
+  const s = SL[idx];
+  frame.style.setProperty('--sb', s.bg); frame.style.setProperty('--sf', s.fg); frame.style.setProperty('--sa', s.ac);
+  frame.classList.remove('paused');
+  barsEl.innerHTML = SL.map((_, j) => `<span class="bar${j < idx ? ' done' : j === idx ? ' on' : ''}${j === SL.length - 1 ? ' last' : ''}"><i></i></span>`).join('');
+  slideEl.innerHTML = `<div class="deco d${s.d}" aria-hidden="true"><i></i><i></i><i></i></div><div class="in">${s.h}</div>`;
+  for (const el of slideEl.querySelectorAll('[data-n]')) countUp(el, +el.dataset.n);
+  if (s.after) s.after(slideEl);
+}
+function countUp(el, n) {
+  if (reduced || n < 10) return;
+  const t0 = performance.now(), dur = 1300, step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = fmt(n * (1 - (1 - p) ** 3)); if (p < 1 && el.isConnected) requestAnimationFrame(step); };
+  el.textContent = '0'; requestAnimationFrame(step);
+}
+const next = () => idx < SL.length - 1 && show(idx + 1), prev = () => show(idx - 1);
+function closeStory() { story.hidden = true; document.body.style.overflow = ''; (lastFocus || $('#drop')).focus(); lastFocus = null; }
+barsEl.addEventListener('animationend', e => { if (e.target.parentElement?.classList.contains('on')) next(); });
+let hold = 0, held = false, downX = 0;
+frame.addEventListener('pointerdown', e => {
+  if (e.target.closest('button,a,img,.ych')) return;
+  held = false; downX = e.clientX; hold = setTimeout(() => { held = true; frame.classList.add('paused'); }, 220);
+});
+frame.addEventListener('pointerup', e => {
+  if (!hold) return; clearTimeout(hold); hold = 0;
+  if (held) { frame.classList.remove('paused'); return; }
+  const r = frame.getBoundingClientRect();
+  (downX - r.left < r.width * .3) ? prev() : next();
+});
+frame.addEventListener('pointercancel', () => { clearTimeout(hold); hold = 0; frame.classList.remove('paused'); });
+$('#close').addEventListener('click', closeStory);
+$('#sp').addEventListener('click', prev);
+$('#sn').addEventListener('click', next);
+addEventListener('keydown', e => {
+  if (story.hidden) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  else if (e.key === 'Escape') closeStory();
+  else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); frame.classList.toggle('paused'); }
+});
+slideEl.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.year) { start(cur, b.dataset.year === 'all' ? 'all' : +b.dataset.year); return; }
+  if (b.id === 'again') show(0);
+  if (b.id === 'other') { closeStory(); $('#file').click(); }
+  if (b.id === 'dl') {
+    const src = $('#card')?.src; if (!src) return;
+    const a = document.createElement('a'); a.href = src; a.download = `miy-rik-u-strichtsi-${curS.year}.png`; document.body.append(a); a.click(); a.remove();
+  }
+  if (b.id === 'cp') {
+    try { await navigator.clipboard.writeText(summaryText(curS, cur.meta)); b.textContent = 'Скопійовано ✓'; }
+    catch { b.textContent = 'Не вдалося скопіювати'; }
+  }
+});
+
+/* ---------- landing ---------- */
+const statusEl = $('#status');
+const say = (t, err) => { statusEl.textContent = t; statusEl.classList.toggle('err', !!err); };
+function renderYears(ys) {
+  const el = $('#years'); el.hidden = !ys.length;
+  el.innerHTML = ys.map(([y, n]) => `<button class="btn" type="button" data-y="${y}">${y} · ${fmt(n)}</button>`).join('') + `<button class="btn" type="button" data-y="all">Весь час</button>`;
+}
+$('#years').addEventListener('click', e => { const b = e.target.closest('[data-y]'); if (b && cur) start(cur, b.dataset.y === 'all' ? 'all' : +b.dataset.y); });
+async function load(file) {
+  if (!file) return;
+  say('Читаю файл…');
+  try {
+    const data = await ingest(file, say);
+    const total = KINDS.reduce((a, k) => a + data.D[k].length, 0);
+    if (!total) { say('У цьому файлі не знайшлося історії активності. Потрібен ZIP з розділу «Завантажити дані» в налаштуваннях TikTok.', 1); return; }
+    say(`Готово: знайдено ${fmt(total)} записів активності.`);
+    start({...data, demo: false});
+  } catch (err) { console.error(err); say('Не вдалося прочитати файл: ' + err.message, 1); }
+}
+const drop = $('#drop'), input = $('#file');
+input.addEventListener('change', () => { load(input.files[0]); input.value = ''; });
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) drop.classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); load(e.dataTransfer.files[0]); });
+$('#demo').addEventListener('click', () => { say('Показую демо-дані — це вигаданий акаунт.'); start(demoData()); });
+}
+</script>
+</body>
+</html>
